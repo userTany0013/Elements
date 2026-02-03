@@ -1,19 +1,40 @@
 # ----- КАПЧА -----
 from PIL import Image
 from io import BytesIO
+from pathlib import Path
 from captcha.image import ImageCaptcha
 import asyncio
+import uuid
+import os
+
 
 async def captcha_test():
-    captcha = ImageCaptcha()
-    data: BytesIO = captcha.generate('AB54fddCD')
+    file_name = uuid.uuid4()
+    if os.path.exists('/mnt/d'):
+        base_path = Path('/mnt/d/.../images')
+    else:
+        base_path = Path('D:/.../images')
+    save_path = base_path / f'{file_name}.png'
+    save_path.parent.mkdir(parents=True, exist_ok=True) 
+    
+    value_captcha = str(uuid.uuid4()).replace('-', '')[:5]
 
-    loop = asyncio.get_event_loop()
+    captcha = ImageCaptcha()
+    data: BytesIO = captcha.generate(value_captcha)
+    data.seek(0)
 
     def sync_save():
         img = Image.open(data)
-        img.save('captchae.png', 'PNG')
-    await loop.run_in_executor(None, sync_save)
+        img.save(str(save_path), 'PNG')
+        img.close()
+    await asyncio.to_thread(sync_save)
+    
+    data.close()
 
-asyncio.run(captcha_test())
-#await captcha_test()
+    return (save_path, value_captcha)
+
+
+path, value = asyncio.run(captcha_test())
+#path, value = await captcha_test()
+    
+path.unlink()
